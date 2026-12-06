@@ -1,6 +1,11 @@
 package job
 
-import "time"
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+	"time"
+)
 
 type Status string
 
@@ -29,17 +34,36 @@ func NewJob(
 	jobType string,
 	payload []byte,
 	maxAttempts int,
-) *Job {
+) (*Job, error) {
+	id = strings.TrimSpace(id)
+	jobType = strings.TrimSpace(jobType)
+
+	if id == "" {
+		return nil, ErrInvalidID
+	}
+
+	if jobType == "" {
+		return nil, ErrInvalidType
+	}
+
+	if maxAttempts <= 0 {
+		return nil, ErrInvalidMaxAttempts
+	}
+
+	if !json.Valid(payload) {
+		return nil, ErrInvalidPayload
+	}
+
 	now := time.Now().UTC()
 
 	return &Job{
 		ID:          id,
 		Type:        jobType,
-		Payload:     payload,
+		Payload:     bytes.Clone(payload),
 		Status:      StatusPending,
 		Attempts:    0,
 		MaxAttempts: maxAttempts,
 		CreatedAt:   now,
 		UpdatedAt:   now,
-	}
+	}, nil
 }

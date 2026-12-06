@@ -2,17 +2,22 @@ package main
 
 import (
 	"fmt"
+	"log"
 
 	"taskflow/internal/job"
 )
 
 func main() {
-	newJob := job.NewJob(
+	newJob, err := job.NewJob(
 		"job-001",
 		"send_email",
 		[]byte(`{"to":"user@example.com"}`),
 		3,
 	)
+
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	fmt.Printf("Job ID: %s\n", newJob.ID)
 	fmt.Printf("Job Type: %s\n", newJob.Type)
