@@ -3,6 +3,7 @@ package job
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 )
@@ -27,6 +28,10 @@ type Job struct {
 	Error       string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+func updateTimestamp(j *Job) {
+	j.UpdatedAt = time.Now().UTC()
 }
 
 func NewJob(
@@ -66,4 +71,68 @@ func NewJob(
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}, nil
+}
+
+func (j *Job) Start() error {
+	if j.Status != StatusPending {
+		return fmt.Errorf(
+			"%w: cannot start job with status %s",
+			ErrInvalidTransition,
+			j.Status,
+		)
+	}
+
+	if j.Attempts >= j.MaxAttempts {
+		return ErrMaxAttemptsReached
+	}
+
+	j.Status = StatusRunning
+	j.Attempts++
+	updateTimestamp(j)
+
+	return nil
+}
+
+func (j *Job) Complete() error {
+	if j.Status != StatusRunning {
+		return fmt.Errorf(
+			"%w: cannot complete job with status: %s",
+			ErrInvalidTransition,
+			j.Status,
+		)
+	}
+
+	j.Status = StatusCompleted
+	j.Error = ""
+	updateTimestamp(j)
+	return nil
+}
+
+func (j *Job) Fail(reason string) error {
+	if j.Status != StatusRunning {
+		return fmt.Errorf(
+			"%w: cannot fail job with status: %s",
+			ErrInvalidTransition,
+			j.Status,
+		)
+	}
+
+	j.Status = StatusFailed
+	j.Error = reason
+	updateTimestamp(j)
+	return nil
+}
+
+func (j *Job) Cancel() error {
+	if j.Status != StatusPending {
+		return fmt.Errorf(
+			"%w: cannot cancel job with status: %s",
+			ErrInvalidTransition,
+			j.Status,
+		)
+	}
+
+	j.Status = StatusCancelled
+	updateTimestamp(j)
+	return nil
 }

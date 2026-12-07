@@ -19,11 +19,22 @@ func main() {
 		log.Fatal(err)
 	}
 
-	fmt.Printf("Job ID: %s\n", newJob.ID)
-	fmt.Printf("Job Type: %s\n", newJob.Type)
-	fmt.Printf("Job Status: %s\n", newJob.Status)
-	fmt.Printf("Attempts: %d\n", newJob.Attempts)
-	fmt.Printf("Max Attempts: %d\n", newJob.MaxAttempts)
-	fmt.Printf("Payload: %s\n", newJob.Payload)
-	fmt.Printf("Created At: %s\n", newJob.CreatedAt)
+	fmt.Println("Initial status:", newJob.Status)
+
+	if err := newJob.Start(); err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println("Current status:", newJob.Status)
+	fmt.Println("Attempts:", newJob.Attempts)
+
+	if err := newJob.Complete(); err != nil {
+		log.Fatal(err)
+	}
+
+	fmt.Println("Final status:", newJob.Status)
+
+	if err := newJob.Start(); err != nil {
+		fmt.Println("Expected error:", err)
+	}
 }
