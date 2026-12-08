@@ -37,4 +37,18 @@ func main() {
 	if err := newJob.Start(); err != nil {
 		fmt.Println("Expected error:", err)
 	}
+	fmt.Println("---------------------------------------")
+	fmt.Printf("Job address: %p\n", newJob)
+
+	fmt.Println("First start:", newJob.Start())
+	fmt.Printf("Job address: %p\n", newJob)
+
+	fmt.Println("Second start:", newJob.Start())
+	fmt.Printf("Job address: %p\n", newJob)
+
+	fmt.Println("Complete:", newJob.Complete())
+	fmt.Printf("Job address: %p\n", newJob)
+
+	fmt.Println("Final status:", newJob.Status)
+	fmt.Println("Attempts:", newJob.Attempts)
 }

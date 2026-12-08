@@ -1,0 +1,13 @@
+# Test coverage reports
+coverage.out
+coverage.html
+
+# Compiled binaries
+/bin/
+*.exe
+*.test
+
+# Environment variables
+.env
+.env.*
+!.env.example
