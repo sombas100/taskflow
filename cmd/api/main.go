@@ -1,54 +1,73 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"time"
 
 	"taskflow/internal/job"
+	"taskflow/internal/queue"
 )
 
 func main() {
-	newJob, err := job.NewJob(
-		"job-001",
-		"send_email",
-		[]byte(`{"to":"user@example.com"}`),
-		3,
-	)
+	ctx := context.Background()
+
+	q, err := queue.NewMemoryQueue(3)
 
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	fmt.Println("Initial status:", newJob.Status)
+	for i := 1; i <= 3; i++ {
+		j, err := job.NewJob(
+			fmt.Sprintf("job-%03d", i),
+			"send_email",
+			[]byte(`{"to":"user@example.com"}`),
+			3,
+		)
 
-	if err := newJob.Start(); err != nil {
-		log.Fatal(err)
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		if err := q.Enqueue(ctx, j); err != nil {
+			log.Fatal(err)
+		}
+
+		fmt.Println("Enqueued:", j.ID)
 	}
 
-	fmt.Println("Current status:", newJob.Status)
-	fmt.Println("Attempts:", newJob.Attempts)
+	fmt.Printf(
+		"\nQueue size: %d/%d\n\n",
+		q.Len(),
+		q.Capacity(),
+	)
 
-	if err := newJob.Complete(); err != nil {
-		log.Fatal(err)
+	for i := 0; i < 3; i++ {
+		j, err := q.Dequeue(ctx)
+
+		if err != nil {
+			log.Fatal(err)
+		}
+
+		fmt.Println("Dequeued:", j.ID)
 	}
 
-	fmt.Println("Final status:", newJob.Status)
+	fmt.Println("\nRemaining jobs:", q.Len())
 
-	if err := newJob.Start(); err != nil {
+	timeoutCtx, cancel := context.WithTimeout(
+		ctx,
+		2*time.Second,
+	)
+
+	defer cancel()
+
+	fmt.Println("\nAttempting to dequeue from empty queue...")
+
+	_, err = q.Dequeue(timeoutCtx)
+
+	if err != nil {
 		fmt.Println("Expected error:", err)
 	}
-	fmt.Println("---------------------------------------")
-	fmt.Printf("Job address: %p\n", newJob)
-
-	fmt.Println("First start:", newJob.Start())
-	fmt.Printf("Job address: %p\n", newJob)
-
-	fmt.Println("Second start:", newJob.Start())
-	fmt.Printf("Job address: %p\n", newJob)
-
-	fmt.Println("Complete:", newJob.Complete())
-	fmt.Printf("Job address: %p\n", newJob)
-
-	fmt.Println("Final status:", newJob.Status)
-	fmt.Println("Attempts:", newJob.Attempts)
 }
