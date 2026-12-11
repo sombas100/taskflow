@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	ErrInvalidCpacity = errors.New("queue capacity must be greater than zero")
-	ErrNilJob         = errors.New("cannot enqueue a nil job")
+	ErrInvalidCapacity = errors.New("queue capacity must be greater than zero")
+	ErrNilJob          = errors.New("cannot enqueue a nil job")
 )
 
 type MemeoryQueue struct {
@@ -18,7 +18,7 @@ type MemeoryQueue struct {
 
 func NewMemoryQueue(capacity int) (*MemeoryQueue, error) {
 	if capacity <= 0 {
-		return nil, ErrInvalidCpacity
+		return nil, ErrInvalidCapacity
 	}
 
 	return &MemeoryQueue{

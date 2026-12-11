@@ -44,6 +44,34 @@ func main() {
 		q.Capacity(),
 	)
 
+	extraJob, err := job.NewJob(
+		"job-004",
+		"send_email",
+		[]byte(`{}`),
+		3,
+	)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	enqueueCtx, enqueueCancel := context.WithTimeout(
+		ctx,
+		2*time.Second,
+	)
+
+	defer enqueueCancel()
+
+	fmt.Println("Attempting to enqueue into full queue...")
+
+	err = q.Enqueue(enqueueCtx, extraJob)
+
+	if err != nil {
+		fmt.Println("Expected enqueue error:", err)
+	}
+
+	fmt.Println("Queue size:", q.Len())
+
 	for i := 0; i < 3; i++ {
 		j, err := q.Dequeue(ctx)
 
