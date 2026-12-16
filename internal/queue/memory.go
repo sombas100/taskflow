@@ -12,21 +12,21 @@ var (
 	ErrNilJob          = errors.New("cannot enqueue a nil job")
 )
 
-type MemeoryQueue struct {
+type MemoryQueue struct {
 	jobs chan *job.Job
 }
 
-func NewMemoryQueue(capacity int) (*MemeoryQueue, error) {
+func NewMemoryQueue(capacity int) (*MemoryQueue, error) {
 	if capacity <= 0 {
 		return nil, ErrInvalidCapacity
 	}
 
-	return &MemeoryQueue{
+	return &MemoryQueue{
 		jobs: make(chan *job.Job, capacity),
 	}, nil
 }
 
-func (q *MemeoryQueue) Enqueue(
+func (q *MemoryQueue) Enqueue(
 	ctx context.Context,
 	j *job.Job,
 ) error {
@@ -43,7 +43,7 @@ func (q *MemeoryQueue) Enqueue(
 	}
 }
 
-func (q *MemeoryQueue) Dequeue(
+func (q *MemoryQueue) Dequeue(
 	ctx context.Context,
 ) (*job.Job, error) {
 	select {
@@ -55,10 +55,10 @@ func (q *MemeoryQueue) Dequeue(
 	}
 }
 
-func (q *MemeoryQueue) Len() int {
+func (q *MemoryQueue) Len() int {
 	return len(q.jobs)
 }
 
-func (q *MemeoryQueue) Capacity() int {
+func (q *MemoryQueue) Capacity() int {
 	return cap(q.jobs)
 }

@@ -10,7 +10,7 @@ import (
 	"taskflow/internal/job"
 )
 
-func createTestQueue(t *testing.T, capacity int) *MemeoryQueue {
+func createTestQueue(t *testing.T, capacity int) *MemoryQueue {
 	t.Helper()
 
 	q, err := NewMemoryQueue(capacity)

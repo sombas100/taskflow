@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"taskflow/internal/job"
@@ -11,91 +12,80 @@ import (
 )
 
 func main() {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		5*time.Second,
+	)
+	defer cancel()
 
-	q, err := queue.NewMemoryQueue(3)
+	q, err := queue.NewMemoryQueue(2)
 
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	for i := 1; i <= 3; i++ {
+	var wg sync.WaitGroup
+
+	wg.Add(2)
+
+	go func() {
+		defer wg.Done()
+
+		produceJobs(ctx, q)
+	}()
+
+	go func() {
+		defer wg.Done()
+
+		consumeJobs(ctx, q)
+	}()
+
+	wg.Wait()
+
+	fmt.Println("All goroutines finished")
+	fmt.Println("Remaining jobs:", q.Len())
+}
+
+func produceJobs(
+	ctx context.Context,
+	q *queue.MemoryQueue,
+) {
+	for i := 1; i <= 5; i++ {
 		j, err := job.NewJob(
 			fmt.Sprintf("job-%03d", i),
 			"send_email",
-			[]byte(`{"to":"user@example.com"}`),
+			[]byte(`{}`),
 			3,
 		)
 
 		if err != nil {
-			log.Fatal(err)
+			log.Println("Producer error:", err)
+			return
 		}
 
 		if err := q.Enqueue(ctx, j); err != nil {
-			log.Fatal(err)
+			log.Println("Enqueue error:", err)
+			return
 		}
 
-		fmt.Println("Enqueued:", j.ID)
+		fmt.Println("Produced:", j.ID)
 	}
+}
 
-	fmt.Printf(
-		"\nQueue size: %d/%d\n\n",
-		q.Len(),
-		q.Capacity(),
-	)
-
-	extraJob, err := job.NewJob(
-		"job-004",
-		"send_email",
-		[]byte(`{}`),
-		3,
-	)
-
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	enqueueCtx, enqueueCancel := context.WithTimeout(
-		ctx,
-		2*time.Second,
-	)
-
-	defer enqueueCancel()
-
-	fmt.Println("Attempting to enqueue into full queue...")
-
-	err = q.Enqueue(enqueueCtx, extraJob)
-
-	if err != nil {
-		fmt.Println("Expected enqueue error:", err)
-	}
-
-	fmt.Println("Queue size:", q.Len())
-
-	for i := 0; i < 3; i++ {
+func consumeJobs(
+	ctx context.Context,
+	q *queue.MemoryQueue,
+) {
+	for i := 0; i < 5; i++ {
 		j, err := q.Dequeue(ctx)
 
 		if err != nil {
-			log.Fatal(err)
+			log.Println("Dequeue error:", err)
+			return
 		}
 
-		fmt.Println("Dequeued:", j.ID)
-	}
+		fmt.Println("Consumed:", j.ID)
 
-	fmt.Println("\nRemaining jobs:", q.Len())
-
-	timeoutCtx, cancel := context.WithTimeout(
-		ctx,
-		2*time.Second,
-	)
-
-	defer cancel()
-
-	fmt.Println("\nAttempting to dequeue from empty queue...")
-
-	_, err = q.Dequeue(timeoutCtx)
-
-	if err != nil {
-		fmt.Println("Expected error:", err)
+		time.Sleep(500 * time.Millisecond)
 	}
 }
