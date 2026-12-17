@@ -9,6 +9,7 @@ import (
 
 	"taskflow/internal/job"
 	"taskflow/internal/queue"
+	"taskflow/internal/worker"
 )
 
 func main() {
@@ -23,7 +24,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
+	w := worker.NewWorker(1, q)
 	var wg sync.WaitGroup
 
 	wg.Add(2)
@@ -37,7 +38,7 @@ func main() {
 	go func() {
 		defer wg.Done()
 
-		consumeJobs(ctx, q)
+		w.Run(ctx)
 	}()
 
 	wg.Wait()
@@ -69,23 +70,5 @@ func produceJobs(
 		}
 
 		fmt.Println("Produced:", j.ID)
-	}
-}
-
-func consumeJobs(
-	ctx context.Context,
-	q *queue.MemoryQueue,
-) {
-	for i := 0; i < 5; i++ {
-		j, err := q.Dequeue(ctx)
-
-		if err != nil {
-			log.Println("Dequeue error:", err)
-			return
-		}
-
-		fmt.Println("Consumed:", j.ID)
-
-		time.Sleep(500 * time.Millisecond)
 	}
 }
