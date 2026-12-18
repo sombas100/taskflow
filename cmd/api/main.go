@@ -25,10 +25,13 @@ func main() {
 		log.Fatal(err)
 	}
 
-	const workerCount = 3
+	pool, err := worker.NewWorkerPool(3, q)
+	if err != nil {
+		log.Fatal(err)
+	}
 	var wg sync.WaitGroup
 
-	wg.Add(1)
+	wg.Add(2)
 
 	go func() {
 		defer wg.Done()
@@ -36,16 +39,11 @@ func main() {
 		produceJobs(ctx, q)
 	}()
 
-	for i := 1; i <= workerCount; i++ {
-		w := worker.NewWorker(i, q)
-		wg.Add(1)
+	go func() {
+		defer wg.Done()
 
-		go func() {
-			defer wg.Done()
-
-			w.Run(ctx)
-		}()
-	}
+		pool.Run(ctx)
+	}()
 
 	wg.Wait()
 
