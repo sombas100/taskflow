@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"taskflow/internal/handler"
 	"taskflow/internal/queue"
 )
 
@@ -18,6 +19,7 @@ type WorkerPool struct {
 func NewWorkerPool(
 	count int,
 	q *queue.MemoryQueue,
+	registry *handler.Registry,
 ) (*WorkerPool, error) {
 	if count <= 0 {
 		return nil, ErrInvalidWorkerCount
@@ -26,7 +28,7 @@ func NewWorkerPool(
 	workers := make([]*Worker, 0, count)
 
 	for i := 1; i <= count; i++ {
-		workers = append(workers, NewWorker(i, q))
+		workers = append(workers, NewWorker(i, q, registry))
 	}
 
 	return &WorkerPool{

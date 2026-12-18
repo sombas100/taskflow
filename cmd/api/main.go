@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"taskflow/internal/handler"
 	"taskflow/internal/job"
 	"taskflow/internal/queue"
 	"taskflow/internal/worker"
@@ -25,7 +26,15 @@ func main() {
 		log.Fatal(err)
 	}
 
-	pool, err := worker.NewWorkerPool(3, q)
+	registry := handler.NewRegistry()
+	if err := registry.Register(
+		"send_email",
+		handler.SendEmail,
+	); err != nil {
+		log.Fatal(err)
+	}
+
+	pool, err := worker.NewWorkerPool(3, q, registry)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -59,7 +68,10 @@ func produceJobs(
 		j, err := job.NewJob(
 			fmt.Sprintf("job-%03d", i),
 			"send_email",
-			[]byte(`{}`),
+			[]byte(`{
+				"to": "user@example.com",
+				"subject": "Welcome to Taskflow"
+			}`),
 			3,
 		)
 

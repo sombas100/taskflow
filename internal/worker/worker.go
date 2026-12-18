@@ -3,21 +3,23 @@ package worker
 import (
 	"context"
 	"fmt"
-	"time"
 
+	"taskflow/internal/handler"
 	"taskflow/internal/job"
 	"taskflow/internal/queue"
 )
 
 type Worker struct {
-	id    int
-	queue *queue.MemoryQueue
+	id       int
+	queue    *queue.MemoryQueue
+	registry *handler.Registry
 }
 
-func NewWorker(id int, q *queue.MemoryQueue) *Worker {
+func NewWorker(id int, q *queue.MemoryQueue, registry *handler.Registry) *Worker {
 	return &Worker{
-		id:    id,
-		queue: q,
+		id:       id,
+		queue:    q,
+		registry: registry,
 	}
 }
 
@@ -37,11 +39,14 @@ func (w *Worker) Run(ctx context.Context) {
 			return
 		}
 
-		w.processJob(j)
+		w.processJob(ctx, j)
 	}
 }
 
-func (w *Worker) processJob(j *job.Job) {
+func (w *Worker) processJob(
+	ctx context.Context,
+	j *job.Job,
+) {
 	if err := j.Start(); err != nil {
 		fmt.Printf(
 			"Worker %d could not start job %s: %v\n",
@@ -60,7 +65,17 @@ func (w *Worker) processJob(j *job.Job) {
 		j.Attempts,
 	)
 
-	time.Sleep(500 * time.Millisecond)
+	h, exists := w.registry.Get(j.Type)
+
+	if !exists {
+		w.failJob(j, "unknown job type: "+j.Type)
+		return
+	}
+
+	if err := h(ctx, j.Payload); err != nil {
+		w.failJob(j, err.Error())
+		return
+	}
 
 	if err := j.Complete(); err != nil {
 		fmt.Printf(
@@ -77,5 +92,20 @@ func (w *Worker) processJob(j *job.Job) {
 		w.id,
 		j.ID,
 		j.Status,
+	)
+}
+
+func (w *Worker) failJob(j *job.Job, reason string) {
+	if err := j.Fail(reason); err != nil {
+		fmt.Printf(
+			"Worker %d could not mark job %s as failed: %v\n",
+			w.id, j.ID, err,
+		)
+		return
+	}
+
+	fmt.Printf(
+		"Worker %d failed job %s: %s\n",
+		w.id, j.ID, reason,
 	)
 }
