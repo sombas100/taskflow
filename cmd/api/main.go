@@ -33,6 +33,12 @@ func main() {
 	); err != nil {
 		log.Fatal(err)
 	}
+	if err := registry.Register(
+		"generate_report",
+		handler.GenerateReport,
+	); err != nil {
+		log.Fatal(err)
+	}
 
 	pool, err := worker.NewWorkerPool(3, q, registry)
 	if err != nil {
@@ -64,14 +70,30 @@ func produceJobs(
 	ctx context.Context,
 	q *queue.MemoryQueue,
 ) {
-	for i := 1; i <= 5; i++ {
-		j, err := job.NewJob(
-			fmt.Sprintf("job-%03d", i),
-			"send_email",
-			[]byte(`{
+	for i := 1; i <= 6; i++ {
+		var jobType string
+		var payload []byte
+
+		if i%2 == 0 {
+			jobType = "generate_report"
+
+			payload = []byte(`{
+				"name": "monthly_sales",
+				"format": "pdf"
+			}`)
+		} else {
+			jobType = "send_email"
+
+			payload = []byte(`{
 				"to": "user@example.com",
 				"subject": "Welcome to Taskflow"
-			}`),
+			}`)
+		}
+
+		j, err := job.NewJob(
+			fmt.Sprintf("job-%03d", i),
+			jobType,
+			payload,
 			3,
 		)
 
@@ -85,6 +107,10 @@ func produceJobs(
 			return
 		}
 
-		fmt.Println("Produced:", j.ID)
+		fmt.Printf(
+			"Produced: %s | Type: %s\n",
+			j.ID,
+			j.Type,
+		)
 	}
 }
