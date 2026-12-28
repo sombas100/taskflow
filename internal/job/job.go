@@ -136,3 +136,23 @@ func (j *Job) Cancel() error {
 	updateTimestamp(j)
 	return nil
 }
+
+func (j *Job) Retry(reason string) error {
+	if j.Status != StatusRunning {
+		return fmt.Errorf(
+			"%w: cannot retry job with status %s",
+			ErrInvalidTransition,
+			j.Status,
+		)
+	}
+
+	if j.Attempts >= j.MaxAttempts {
+		return ErrMaxAttemptsReached
+	}
+
+	j.Status = StatusPending
+	j.Error = reason
+	updateTimestamp(j)
+
+	return nil
+}

@@ -311,3 +311,68 @@ func TestJobInvalidTransitions(t *testing.T) {
 		})
 	}
 }
+
+func TestJobRetry(t *testing.T) {
+	j := createTestJob(t)
+
+	if err := j.Start(); err != nil {
+		t.Fatalf("failed to start job: %v", err)
+	}
+
+	if err := j.Retry("network timeout"); err != nil {
+		t.Fatalf("failed to retry job: %v", err)
+	}
+
+	if j.Status != StatusPending {
+		t.Errorf("expected pending status, got %s", j.Status)
+	}
+
+	if j.Attempts != 1 {
+		t.Errorf("expected 1 attempt, got %d", j.Attempts)
+	}
+
+	if j.Error != "network timeout" {
+		t.Errorf("unexpected job error: %s", j.Error)
+	}
+}
+
+func TestJobRetryMaxAttempts(t *testing.T) {
+	j := createTestJob(t)
+	j.MaxAttempts = 1
+
+	if err := j.Start(); err != nil {
+		t.Fatalf("failed to start job: %v", err)
+	}
+
+	err := j.Retry("network timeout")
+
+	if !errors.Is(err, ErrMaxAttemptsReached) {
+		t.Errorf("expected max attempts error, got %v", err)
+	}
+
+	if j.Status != StatusRunning {
+		t.Errorf("expected running status, got %s", j.Status)
+	}
+
+	if j.Attempts != 1 {
+		t.Errorf("expected 1 attempt, got %d", j.Attempts)
+	}
+}
+
+func TestJobRetryInvalidTransition(t *testing.T) {
+	j := createTestJob(t)
+
+	err := j.Retry("network timeout")
+
+	if !errors.Is(err, ErrInvalidTransition) {
+		t.Errorf("expected invalid transition, got %v", err)
+	}
+
+	if j.Status != StatusPending {
+		t.Errorf("expected pending status, got %s", j.Status)
+	}
+
+	if j.Attempts != 0 {
+		t.Errorf("expected 0 attempts, got %d", j.Attempts)
+	}
+}
